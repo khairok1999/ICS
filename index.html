@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>محاكاة مخزن الأدوية</title>
+<meta name="claude:search" content="محاكاة ثلاثية الأبعاد لمخزن أدوية بثمانية قواطع ورفوف وطوابق وسكيبات. يمكن البحث عن دواء وإضافة المواد وإفراغ المواقع. 3D pharmacy warehouse simulator.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#eef3f4;--card:#fff;--ink:#12323a;--line:#c5d5d8;--accent:#0b7a75;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1c20;--card:#17292e;--ink:#e3f0f1;--line:#2d464d;--accent:#2fb5ac;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1c20;--card:#17292e;--ink:#e3f0f1;--line:#2d464d;--accent:#2fb5ac;color-scheme:dark}
+*{box-sizing:inherit;margin:0;font-family:Cairo,Tahoma,sans-serif}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+#panel{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+input,select,button{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-width:0}
+button{background:var(--accent);color:#fff;border:0}
+#view{flex:1;min-height:200px;touch-action:none;overflow:hidden}
+canvas{display:block}
+#panel{background:var(--card);border-top:1px solid var(--line);max-height:55%;overflow:auto}
+#info{width:100%}
+[hidden]{display:none!important}
+#card{width:100%;display:flex;flex-direction:column;gap:8px}
+.acts,.row{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{flex:1;padding:10px}
+#cl{flex:0;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.row input,.row select{flex:1 1 130px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{border:1px solid var(--line);padding:5px;text-align:center}
+.acts button:not(#cl),.row button{background:linear-gradient(135deg,#008080,#004d4d)}
+#set{position:fixed;z-index:4;top:calc(env(safe-area-inset-top,0px) + 62px);left:12px;width:min(300px,calc(100% - 24px));display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0006}
+#set label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#set input{width:22px;height:22px}
+#set button{height:44px;background:#004d4d}
+#set{top:calc(env(safe-area-inset-top,0px) + 52px)}
+#view{flex:1 1 0;min-height:0}
+#panel{display:block;flex:0 1 auto;max-height:65%;overflow:auto}
+#info{margin-bottom:8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end}
+.row input,.row select,.row button{width:100%;height:44px}
+.row label{display:flex;flex-direction:column;font-size:.85rem}
+.row button{grid-column:1/-1}
+#list{overflow-x:auto}
+@media(min-width:900px){#panel{position:fixed;right:12px;bottom:12px;width:430px;max-height:70%;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0004}}
+body.open #panel{max-height:45%;padding:6px 10px}
+body.open #info{font-size:.82rem;margin-bottom:4px}
+body.open #card{gap:5px}
+body.open .acts button,body.open .row input,body.open .row select,body.open .row button{height:36px;padding:4px 8px}
+body.open table{font-size:.8rem}
+#set{max-height:75%;overflow:auto}
+#set button{flex:none}
+#pf{display:flex;flex-direction:column;gap:8px}
+#pf input{width:100%;height:40px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.acts button,.acts #cl,body.open .acts button{width:100%;height:42px;padding:0 4px;white-space:nowrap;text-align:center}
+#panel{overflow-x:hidden}
+#set{top:calc(env(safe-area-inset-top,0px) + 62px);left:auto;right:10px;z-index:4;max-height:calc(100% - 72px)}
+#menu{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;background:linear-gradient(135deg,#008080,#004d4d);border:2px solid #fff;box-shadow:0 4px 14px #0005}
+header{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 66px);right:10px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 76px);overflow:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:0 12px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 40px #0006;transform-origin:top right;transform:scale(.1);opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s,visibility .35s}
+body.menu header{transform:none;opacity:1;visibility:visible}
+header h1{grid-column:1/-1;margin:0 -12px 4px;padding:14px;font-size:1rem;text-align:center;color:#fff;text-shadow:0 1px 4px #002b2b;background:linear-gradient(135deg,#5bf1e4,#008080,#004d4d)}
+header input,header select,header button{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;text-align-last:center}
+header button{background:#004d4d;color:#fff;border:0;font-weight:700}
+#q{grid-column:1/5}
+#find{grid-column:5/-1}
+#lv,#ai,#bay{grid-column:span 2;font-size:14px;padding:0 4px}
+header #gear{grid-column:1/-1;background:transparent;color:var(--ink);border:1px dashed var(--line)}
+@media(prefers-reduced-motion:reduce){header{transition:none}}
+#panel{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:8px}
+#panel>*,#card>*{flex:none}
+#card:not([hidden]){display:contents}
+.acts{order:1}
+#wf,#af{order:2}
+#info{order:3;margin:0;white-space:pre-line;line-height:1.7;text-align:center}
+#card:not([hidden])~*,#panel:has(#card:not([hidden])) #info{border-top:2px solid #008080;padding-top:8px;margin-top:2px}
+#list{order:4;text-align:center}
+#login{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;overflow:auto;background:linear-gradient(#8fc3ea,#eaf5fc 90px,#5b6065 90px);transform-origin:50% 85%;transition:transform 1.1s ease-in,opacity 1.1s ease-in}
+#login.enter{transform:scale(3.2);opacity:0;pointer-events:none}
+.bld{position:relative;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;margin-top:28px;padding:34px 4% 34px;background:linear-gradient(105deg,#0000 40%,#ffffff1f 55%,#0000 75%),repeating-linear-gradient(90deg,#565d63 0 46px,#3b4045 46px 49px,#666e74 49px 52px);border-top:10px solid #aeb6bc;clip-path:polygon(0 26px,100% 0,100% 100%,0 100%)}
+.bld::after{content:"";position:absolute;inset:auto 0 0;height:34px;background:#8d857b}
+.sign{color:#fff;font-weight:700;font-size:1.15rem;margin-bottom:10px}
+.pipe{position:absolute;top:24px;bottom:30px;left:2%;width:8px;background:linear-gradient(90deg,#7d858b,#dfe4e8,#7d858b)}
+.bay{position:relative;z-index:1;flex:1;width:min(640px,100%);min-height:400px;overflow:hidden;background:#15181a;border:12px solid #25292d;border-bottom:0;box-shadow:0 0 0 2px #70787e}
+.door{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;text-align:center;color:#10252b;background:linear-gradient(100deg,#0000001a,#ffffff40 45%,#00000026),repeating-linear-gradient(#f1f3f5 0 8px,#c3c9ce 8px 11px,#8e969d 11px 13px);border-bottom:9px solid #5c646b;transition:transform 1s ease-in-out}
+.door>*{width:min(300px,100%)}
+.door b{font-size:1.2rem}
+.door input,.door button{height:46px;flex:none;border-radius:10px;text-align:center}
+.door input{background:#fff;border:2px solid #3b4045;color:#10252b}
+.door button{background:#004d4d;font-weight:700}
+.door p{font-weight:700;min-height:1em;color:#8b0000}
+#login.opening .door{transform:translateY(-102%)}
+.nav{position:fixed;z-index:2;top:50%;width:42px;height:42px;padding:0;border-radius:50%;background:#004d4dcc;border:2px solid #fff;font-size:18px;touch-action:none;user-select:none}
+#nl{left:8px}
+#nr{right:8px}
+@media(prefers-reduced-motion:reduce){#login,.door{transition:none}}
+#dbtn{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;background:linear-gradient(135deg,#a3304f,#800020,#57101f);border:2px solid #fff;box-shadow:0 4px 14px #0005}
+#design{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 66px);left:10px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 76px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:0 12px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 40px #0006;transform-origin:top left;transform:scale(.1);opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s,visibility .35s}
+body.design #design{transform:none;opacity:1;visibility:visible}
+#design>*{flex:none}
+#design h2{margin:0 -12px;padding:14px;font-size:1rem;text-align:center;color:#fff;background:linear-gradient(135deg,#a3304f,#800020,#57101f)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tiles button{height:56px;border-radius:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:700}
+.tiles button:last-child{grid-column:1/-1}
+.tiles button[aria-pressed=true]{background:#800020;color:#fff}
+.df{display:flex;flex-direction:column;gap:8px;border-top:2px solid #800020;padding-top:10px}
+.df label{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.df input,.df select,.df button{width:100%;height:42px;border-radius:10px}
+.df button{background:#800020;font-weight:700}
+#edel{background:transparent;color:var(--ink);border:1px solid #800020}
+#dmsg{font-weight:700;text-align:center}
+@media(prefers-reduced-motion:reduce){#design{transition:none}}
+</style>
+</head>
+<body>
+<button id="dbtn" hidden aria-label="تصميم المخزن" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="#fff" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="2"/><rect x="13" y="1" width="8" height="8" rx="2"/><rect x="1" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>
+<div id="design">
+<h2>تصميم المخزن</h2>
+<div class="tiles"><button data-f="fa">➕ إضافة قاطع</button><button data-f="fl">➕ إضافة طابق</button><button data-f="fs">➕ إضافة موقع</button><button data-f="fe">✏️ تعديل المخزن</button><button data-f="fm">👤 إضافة عضو</button></div>
+<div class="df" id="fa" hidden><label>عدد الحروف في القاطع الجديد<input id="abays" type="number" min="1" max="26" value="26"></label><button id="aok">إضافة القاطع</button></div>
+<div class="df" id="fl" hidden><p id="linfo"></p><button id="lok">إضافة طابق فوق الحالي</button></div>
+<div class="df" id="fs" hidden><label>القاطع<select id="sai"></select></label><p id="sinfo"></p><button id="sok">إضافة الموقع</button></div>
+<div class="df" id="fe" hidden><label>عدد الطوابق<input id="elv" type="number" min="1" max="6"></label><label>القاطع<select id="eai"></select></label><label>عدد الحروف (المواقع) في هذا القاطع<input id="eb" type="number" min="1" max="26"></label><button id="eok">حفظ التعديل</button><button id="edel">حذف آخر قاطع</button></div>
+<div class="df" id="fm" hidden><input id="mn" placeholder="اسم العضو" autocomplete="off"><input id="me" type="email" placeholder="البريد الإلكتروني" autocomplete="off"><input id="mp" type="password" placeholder="رمز المرور (6 على الأقل)" autocomplete="new-password"><select id="mr" aria-label="الصلاحية"><option value="prep">مجهّز (يضيف ويستخرج)</option><option value="driver">سائق (مشاهدة فقط)</option></select><button id="mok">إنشاء الحساب</button></div>
+<p id="dmsg" role="status"></p>
+</div>
+<button id="menu" aria-label="القائمة" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="#fff" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="2"/><rect x="13" y="1" width="8" height="8" rx="2"/><rect x="1" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>
+<header>
+<h1>محاكاة مخزن الأدوية</h1>
+<input id="q" placeholder="ابحث عن دواء أو موقع"><button id="find">بحث</button>
+<select id="lv"><option value="0">كل الطوابق</option><option value="1">الطابق 1</option><option value="2">الطابق 2</option><option value="3">الطابق 3</option></select>
+<select id="ai"><option value="">كل القواطع</option><option value="1">القاطع 1</option><option value="2">القاطع 2</option><option value="3">القاطع 3</option><option value="4">القاطع 4</option><option value="5">القاطع 5</option><option value="6">القاطع 6</option><option value="7">القاطع 7</option><option value="8">القاطع 8</option></select>
+<select id="bay" aria-label="انتقل إلى حرف"></select>
+<button id="gear" aria-expanded="false">⚙ الضبط</button>
+</header>
+<div id="set" hidden>
+<label>المظهر <select id="theme"><option value="">تلقائي حسب الجهاز</option><option value="light">نهاري</option><option value="dark">ليلي</option></select></label>
+<label>الحركة الانسيابية عند البحث <input id="motion" type="checkbox"></label>
+<label>إظهار لوحات المواقع <input id="plates" type="checkbox"></label>
+<button id="chg">تغيير رمز المرور</button>
+<div id="pf" hidden>
+<button id="send">إرسال رمز التأكيد إلى بريدي</button>
+<input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="الرمز، أو الصق رابط Sign in" dir="ltr">
+<input id="np" type="password" autocomplete="new-password" placeholder="الرمز الجديد (6 على الأقل)">
+<input id="np2" type="password" autocomplete="new-password" placeholder="أعد كتابة الرمز الجديد">
+<button id="setpw">حفظ الرمز الجديد</button>
+<p id="pmsg" role="status"></p>
+</div>
+<button id="out">خروج</button>
+</div>
+<div id="login"><div class="bld"><span class="pipe"></span><div class="sign">مخزن الأدوية</div><div class="bay"><div class="door"><b>تسجيل الدخول</b><input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="off"><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="new-password"><button id="in">دخول</button><p id="msg"></p></div></div></div></div>
+<button class="nav" id="nl" aria-label="تحرك يساراً">◀</button><button class="nav" id="nr" aria-label="تحرك يميناً">▶</button>
+<div id="view"></div>
+<div id="panel">
+<div id="info">اضغط على أي سكيب لعرض محتواه. اسحب للتدوير، واستخدم إصبعين للتكبير والتحريك. بالماوس: الزر الأيمن للتحريك والعجلة للتكبير.</div>
+<div id="card" hidden>
+<div class="acts"><button id="wd">استخراج</button><button id="ad">إضافة مادة</button><button id="cl">إغلاق</button></div>
+<div class="row" id="wf" hidden><select id="wi" aria-label="المادة"></select><input id="wq" type="number" min="1" placeholder="الكمية المستخرجة"><button id="wgo">تأكيد الاستخراج</button></div>
+<div class="row" id="af" hidden><input id="n" placeholder="اسم المادة"><input id="b" placeholder="الباج نمبر"><input id="c" type="number" min="1" placeholder="الكمية (كرتون)"><label>تاريخ الانتهاء <input id="e" type="date"></label><button id="save">حفظ المادة</button></div>
+<div id="list"></div>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id),V=$('view');
+let L={levels:3,bays:Array(8).fill(26)},root=null;
+const X0=-89.7,parse=id=>id.match(/^(\d+)([A-Z])(\d)([LMR])$/),xEnd=()=>X0+Math.max(...L.bays)*6.9,pairs=()=>Math.ceil(L.bays.length/2),ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const MEDS=[['باراسيتامول 500',0x3b82c4],['أموكسيسيلين 500',0xd9822b],['أوميبرازول 20',0x8b5cb8],['ميتفورمين 850',0x3f9d5a],['إيبوبروفين 400',0xc9a227],['محلول ملحي',0x4bb3c9]];
+let data={};
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));V.appendChild(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.1,600);
+S.add(new THREE.HemisphereLight(0xffffff,0x445055,1));
+const sun=new THREE.DirectionalLight(0xffffff,.4);sun.position.set(8,20,10);S.add(sun);
+function box(w,h,d,col,x,y,z,p=S){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:col}));m.position.set(x,y,z);p.add(m);return m}
+
+function label(t,x,y,z){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#0b7a75';g.fillRect(0,0,128,128);g.fillStyle='#fff';g.font='bold 80px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,68,110);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.position.set(x,y,z);s.scale.set(1.2,1.2,1);return s}
+
+const slots={},picks=[];
+function merge(list){const pos=[],nor=[];for(const[w,h,d,x,y,z,rx=0]of list){const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();g.rotateX(rx);g.translate(x,y,z);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array)}const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));m.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return m}
+const pl=[];
+for(const s of[-1,1]){pl.push([2.2,.09,.09,0,.255,s*.655],[.09,.09,1.4,s*1.055,.255,0]);
+for(let x=.29;x<1;x+=.125)pl.push([.028,.08,1.3,s*x,.255,0]);
+for(let z=.11;z<.6;z+=.12)pl.push([.74,.08,.028,s*.65,.255,z],[.74,.08,.028,s*.65,.255,-z])}
+for(const x of[-.27,-.13,0,.13,.27])pl.push([.055,.085,1.3,x,.255,0]);
+for(const z of[-.45,-.22,.22,.45])pl.push([.56,.06,.04,0,.245,z]);
+for(const x of[-.93,0,.93])for(const z of[-.56,0,.56])pl.push([x?.34:.4,.22,.28,x,.11,z]);
+const palletGeo=merge(pl),loads={};
+for(const n of[4,6,8]){const b=[],t=[],l=[];for(let i=0;i<n;i++){const x=i%2?.52:-.52,z=i%4<2?-.34:.34,y=.52+(i>3?.45:0),s=Math.sign(z);b.push([.98,.42,.64,x,y,z]);t.push([.16,.012,.65,x,y+.213,z]);l.push([.5,.2,.012,x,y,z+s*.326])}loads[n]=[merge(b),merge(t),merge(l)]}
+const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,transparent:true,...o});
+const racks=[];
+function addPlate(id,s){const cv=document.createElement('canvas');cv.width=192;cv.height=60;const x=cv.getContext('2d');
+x.beginPath();x.moveTo(17,3);x.arcTo(189,3,189,57,14);x.arcTo(189,57,3,57,14);x.arcTo(3,57,3,3,14);x.arcTo(3,3,189,3,14);x.closePath();x.fillStyle='#fff';x.fill();x.strokeStyle='#1c2b36';x.lineWidth=4;x.stroke();
+x.fillStyle='#7d8b94';for(const u of[16,176]){x.beginPath();x.arc(u,30,4,0,7);x.fill()}
+x.fillStyle='#0b1116';x.direction='ltr';x.font='bold 42px "Roboto Condensed","Arial Narrow",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(id,96,32,130);
+const t=new THREE.CanvasTexture(cv);t.anisotropy=R.capabilities.getMaxAnisotropy();
+s.plate=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.47),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.5}));s.plate.position.set(0,-.1,.93);s.g.add(s.plate)}
+const zOf=a=>((a>>1)-(pairs()-1)/2)*9+(a%2?.85:-.85),lowGeo=merge([[2.2,.09,1.4,0,.255,0],...[-.93,0,.93].map(x=>[.36,.22,1.3,x,.11,0])]);
+const solid=(list,col,p)=>{const m=new THREE.Mesh(merge(list),new THREE.MeshLambertMaterial({color:col}));m.userData.own=true;p.add(m);return m};
+function build(){
+ if(root){root.traverse(o=>{if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}if(o.userData.own)o.geometry.dispose()});S.remove(root)}
+ root=new THREE.Group();S.add(root);picks.length=0;racks.length=0;for(const k in slots)delete slots[k];
+ const end=xEnd(),P=pairs(),H=L.levels*3,len=end+100;
+ box(len+10,.1,P*9+14,0x8f979d,(end-100)/2+5,-.05,0,root).userData.own=true;
+ L.bays.forEach((bays,a)=>{
+  const z=zOf(a),face=a%2?1:-1,rk=new THREE.Group(),num=String(a+1);root.add(rk);racks.push(rk);
+  const tag=label(num,X0-2.1,H+.9,z);rk.add(tag);
+  const blue=[],orange=[],ang=Math.atan(1.5/3),w=bays*6.9;
+  for(let b=0;b<=bays;b++){const x=X0+b*6.9;
+   for(const dz of[-.75,.75])blue.push([.18,H+.2,.18,x,(H+.2)/2,z+dz]);
+   for(let y=1.5;y<H;y+=3)for(const r of[-ang,ang])blue.push([.07,3.3,.07,x,y,z,r])}
+  for(let l=0;l<L.levels;l++)for(const dz of[-.75,.75])orange.push([w,.2,.12,X0+w/2,l*3+.11,z+dz]);
+  solid(blue,0x1553d6,rk);solid(orange,0xf58a12,rk);
+  for(let l=0;l<L.levels;l++)for(let n=0;n<bays*3;n++){
+   const b=n/3|0,k=n%3,id=num+ABC[b]+(l+1)+'LMR'[k],g=new THREE.Group();
+   g.position.set(X0+1.15+b*6.9+(face<0?2-k:k)*2.3,l*3+.2,z);if(face<0)g.rotation.y=Math.PI;root.add(g);
+   const pallet=new THREE.Mesh(palletGeo,new THREE.MeshPhongMaterial({color:0x1479d1,specular:0x335577,shininess:35,transparent:true}));
+   const parts=[pallet,...[0xc69a64,0xe8d3ac,0xffffff].map(c=>new THREE.Mesh(loads[4][0],mat(c)))];
+   for(const m of parts.slice(1)){m.scale.y=1.8;m.position.y=-.248}
+   for(const m of parts){m.userData.id=id;g.add(m);picks.push(m)}
+   slots[id]={g,parts,a:num,l:l+1};
+  }
+ });
+ const yellow=[],black=[];
+ for(let p=0;p<P;p++){const zc=(p-(P-1)/2)*9,e=X0+Math.max(L.bays[p*2],L.bays[p*2+1]||0)*6.9;
+  for(const d of[-2.5,2.5])yellow.push([e-X0+4,.02,.14,(X0+e)/2,.015,zc+d]);
+  for(const x of[X0-1,e+1]){
+   for(const d of[-1.7,0,1.7]){yellow.push([.18,1.15,.18,x,.57,zc+d]);for(const y of[.3,.75])black.push([.2,.18,.2,x,y,zc+d])}
+   for(const y of[.55,1.02])yellow.push([.1,.12,3.4,x,y,zc])}
+  if(p<P-1)for(let x=X0;x<end;x+=3.5)yellow.push([1.6,.02,.14,x,.015,zc+4.5])}
+ yellow.push([1.8,.8,1.3,-95,.75,0],[.5,.5,1.3,-95.65,1.35,0]);
+ for(const x of[-95.5,-94.4])for(const z of[-.55,.55]){black.push([.6,.6,.3,x,.3,z*1.25]);yellow.push([.08,1.2,.08,x+.2,1.75,z])}
+ black.push([1.4,.08,1.3,-94.95,2.38,0],[.12,2.8,.12,-93.95,1.45,-.5],[.12,2.8,.12,-93.95,1.45,.5],[1.3,.07,.14,-93.3,.5,-.35],[1.3,.07,.14,-93.3,.5,.35]);
+ solid(yellow,0xf2c20f,root);solid(black,0x1d2226,root);
+ solid([[1.3,.15,1.3,-93.25,.6,0]],0x1479d1,root);solid([[.6,.55,.6,-93.55,.96,-.31],[.6,.55,.6,-92.92,.96,-.31],[.6,.55,.6,-93.55,.96,.31],[.6,.55,.6,-92.92,.96,.31],[.6,.55,.6,-93.25,1.52,0]],0xc69a64,root);
+}
+build();
+
+let sel=null;
+let opt={theme:'',motion:true,plates:true};
+try{Object.assign(opt,JSON.parse(localStorage.getItem('pharmaOpt')))}catch(x){}
+const has=(id,q)=>(data[id]||[]).some(x=>(x.n+' '+x.b).toLowerCase().includes(q));
+const soon=d=>d.e&&new Date(d.e)-Date.now()<90*864e5;
+function paint(){
+ const q=$('q').value.trim().toLowerCase(),lv=+$('lv').value,ai=$('ai').value;let hits=0;
+ for(const id in slots){
+  const s=slots[id],items=data[id]||[],d=items.length>0,[pallet,cartons,tape,tag]=s.parts;
+  s.g.visible=(!lv||s.l===lv)&&(!ai||s.a===ai);
+  racks[s.a-1].visible=!ai||s.a===ai;
+  const match=q&&(id.toLowerCase().includes(q)||has(id,q));
+  if(match&&s.g.visible)hits++;
+  const known=d&&MEDS.find(x=>x[0]===items[0].n),total=items.reduce((t,x)=>t+x.c,0);
+  const geo=loads[total>66?8:total>33?6:4];
+  s.parts.slice(1).forEach((m,i)=>{m.geometry=geo[i];m.visible=d});
+  if(d)tag.material.color.setHex(items.some(soon)?0xd62828:known?known[1]:0x6b7fd0);
+  for(const m of s.parts){m.material.opacity=id===sel||match||!q?1:.12;m.material.emissive.setHex(id===sel?0x555500:match?0x333333:0)}
+ }
+ requestAnimationFrame(cam);
+ if(q&&!sel)$('info').textContent=hits?'عدد المواقع المطابقة: '+hits:'لا توجد نتائج. جرّب اسماً آخر أو أزل الفلاتر.';
+}
+function show(id){
+ if(sel!==id){$('wf').hidden=$('af').hidden=true}
+ sel=id;const items=data[id]||[],total=items.reduce((t,x)=>t+x.c,0);
+ $('info').textContent='الموقع '+id+'\nقاطع '+parse(id)[1]+' · ترتيب '+parse(id)[2]+' · طابق '+parse(id)[3]+' · '+{L:'يسار',M:'وسط',R:'يمين'}[parse(id)[4]]+'\nعدد المواد: '+items.length+' · الكمية الكلية: '+total+' كرتون';
+ $('card').hidden=false;$('wd').disabled=!items.length;
+ $('wi').replaceChildren(...items.map(x=>new Option(x.n+(x.b?' | '+x.b:'')+' ('+x.c+')',x.id)));
+ const t=document.createElement('table');
+ const row=(cells,tag)=>{const r=t.insertRow();for(const v of cells){const c=document.createElement(tag);c.textContent=v;r.appendChild(c)}};
+ if(items.length){row(['المادة','الكمية','الباج نمبر','تاريخ الانتهاء'],'th');for(const x of items)row([x.n,x.c,x.b||'—',(x.e||'—')+(soon(x)?' ⚠':'')],'td')}
+ $('list').replaceChildren(items.length?t:'الموقع فارغ');
+ paint();
+}
+const say=t=>$('info').textContent=t;
+let busy=false;
+async function run(job,done){
+ if(busy)return;busy=true;const code=sel;
+ const{error}=await job(code);busy=false;
+ if(error){say('لم تتم العملية: '+error.message);return}
+ await load();say(done+' — '+code);
+}
+$('wd').onclick=()=>{$('wf').hidden=!$('wf').hidden;$('af').hidden=true};
+$('ad').onclick=()=>{$('af').hidden=!$('af').hidden;$('wf').hidden=true};
+for(const k of['wd','ad'])$(k).addEventListener('click',()=>requestAnimationFrame(()=>$(k==='wd'?'wf':'af').scrollIntoView({block:'nearest'})));
+$('cl').onclick=()=>{sel=null;$('card').hidden=true;paint();say('اضغط على أي سكيب لعرض محتواه.')};
+$('wgo').onclick=()=>{const id=+$('wi').value,q=+$('wq').value,x=(data[sel]||[]).find(v=>v.id===id);
+ if(!x||!Number.isInteger(q)||q<1||q>x.c){say('اكتب كمية صحيحة لا تزيد على المتوفر.');return}
+ run(async()=>{const r=await db.rpc('warehouse_withdraw',{p_id:id,p_qty:q});if(!r.error){$('wq').value='';$('wf').hidden=true}return r},'تم استخراج '+q+' من '+x.n)};
+$('save').onclick=()=>{const n=$('n').value.trim(),c=+$('c').value;
+ if(!n||!Number.isInteger(c)||c<1){say('اكتب اسم المادة وكمية صحيحة أكبر من صفر.');return}
+ run(async code=>{const r=await db.from('warehouse_items').insert({code,name:n,qty:c,batch:$('b').value.trim()||null,expiry:$('e').value||null});if(!r.error){for(const k of['n','b','c','e'])$(k).value='';$('af').hidden=true}return r},'تمت إضافة '+n)};
+for(const i of['q','lv','ai'])$(i).oninput=()=>{sel=null;$('card').hidden=true;paint()};
+
+let th=.9,ph=.95,rad=28;const T=new THREE.Vector3(0,3.5,0);
+function cam(){C.position.set(T.x+rad*Math.sin(ph)*Math.sin(th),T.y+rad*Math.cos(ph),T.z+rad*Math.sin(ph)*Math.cos(th));C.lookAt(T);
+ for(const id in slots){const s=slots[id];if(!s.g.visible)continue;
+  const near=C.position.distanceToSquared(s.g.position)<1600,full=!!(data[id]&&data[id].length);
+  s.parts[0].geometry=near?palletGeo:lowGeo;s.parts[2].visible=s.parts[3].visible=near&&full;
+  if(near&&opt.plates&&!s.plate)addPlate(id,s);if(s.plate)s.plate.visible=near&&opt.plates}
+ R.render(S,C)}
+const pts=new Map();let moved=0;
+const zoom=f=>rad=Math.min(200,Math.max(6,rad*f));
+const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
+function pan(dx,dy){const k=rad*.0014;T.x=Math.max(-100,Math.min(xEnd()+5,T.x-(dx*Math.cos(th)+dy*Math.sin(th))*k));T.z=clamp(T.z-(-dx*Math.sin(th)+dy*Math.cos(th))*k,pairs()*4.5+12)}
+let panning=false;
+V.oncontextmenu=e=>e.preventDefault();
+V.onpointerdown=e=>{panning=e.button===1||e.button===2||e.shiftKey;V.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY])};
+V.onpointermove=e=>{
+ const o=pts.get(e.pointerId);if(!o)return;
+ const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);
+ if(pts.size===1&&panning)pan(dx,dy);
+ else if(pts.size===1){th-=dx*.008;ph=Math.min(1.5,Math.max(.15,ph-dy*.008))}
+ else{
+  const u=[...pts].find(x=>x[0]!==e.pointerId)[1];
+  const before=Math.hypot(o[0]-u[0],o[1]-u[1]),after=Math.hypot(e.clientX-u[0],e.clientY-u[1]);
+  if(after)zoom(before/after);
+  pan(dx/2,dy/2);
+ }
+ pts.set(e.pointerId,[e.clientX,e.clientY]);cam();
+};
+V.onpointerup=e=>{
+ pts.delete(e.pointerId);
+ if(moved<8&&!pts.size){
+  const r=V.getBoundingClientRect(),ray=new THREE.Raycaster();
+  ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},C);
+  const hit=ray.intersectObjects(picks).find(h=>h.object.parent.visible);
+  if(hit){show(hit.object.userData.id);cam()}
+ }
+};
+V.onpointercancel=e=>pts.delete(e.pointerId);
+V.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){pan(-(e.deltaX||e.deltaY)*.6,0);cam();return}zoom(e.deltaY>0?1.1:.9);cam()},{passive:false});
+new ResizeObserver(()=>{const w=V.clientWidth,h=V.clientHeight;R.setSize(w,h,false);R.domElement.style.width=w+'px';R.domElement.style.height=h+'px';C.aspect=w/h;C.fov=w<h?70:50;C.updateProjectionMatrix();cam()}).observe(V);
+for(const ev of['input','click'])document.addEventListener(ev,()=>requestAnimationFrame(cam));
+function fill(){
+ const opts=(el,first,n,text,val)=>{const old=el.value,list=Array.from({length:n},(_,i)=>new Option(text(i),val(i)));if(first)list.unshift(new Option(first,el.id==='lv'?'0':''));el.replaceChildren(...list);if(list.some(o=>o.value===old))el.value=old};
+ opts($('lv'),'كل الطوابق',L.levels,i=>'الطابق '+(i+1),i=>i+1);
+ opts($('ai'),'كل القواطع',L.bays.length,i=>'القاطع '+(i+1),i=>i+1);
+ opts($('bay'),null,Math.max(...L.bays),i=>'الترتيب '+ABC[i],i=>ABC[i]);
+}
+fill();
+const go=(a,c)=>{if(a){T.set(-86.25+Math.min(ABC.indexOf(c),L.bays[a-1]-1)*6.9,3.5,zOf(a-1));th=(a-1)%2?0:Math.PI;ph=1.3;rad=18}else{T.set(-76,3,0);th=-1.05;ph=1.12;rad=34}};
+$('ai').value='';go(0,'A');
+$('ai').addEventListener('input',()=>go(+$('ai').value,$('bay').value));
+$('bay').addEventListener('input',()=>{const a=+$('ai').value;go(a,$('bay').value);if(!a){T.x=-86.25+ABC.indexOf($('bay').value)*6.9;rad=26}});
+let fly=0,last='',at=0;
+function flyTo(id){
+ cancelAnimationFrame(fly);
+ const[,ai,letter]=parse(id);$('ai').value=ai;$('bay').value=letter;$('lv').value='0';show(id);
+ const p=slots[id].g.position,from=[T.x,T.y,T.z,th,ph,rad],to=[p.x,p.y+1,p.z,(ai-1)%2?0:Math.PI,1.42,9];
+ from[3]=Math.atan2(Math.sin(th),Math.cos(th));
+ if(to[3]&&from[3]<0)to[3]=-Math.PI;
+ const lift=Math.min(30,Math.hypot(to[0]-from[0],to[2]-from[2])*.45),start=performance.now(),dur=opt.motion?2400:1;
+ const step=now=>{
+  const t=Math.max(0,Math.min(1,(now-start)/dur)),k=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const v=from.map((f,n)=>f+(to[n]-f)*k);
+  T.set(v[0],v[1],v[2]);th=v[3];ph=v[4];rad=v[5]+Math.sin(Math.PI*k)*lift;cam();
+  if(t<1)fly=requestAnimationFrame(step);
+ };
+ fly=requestAnimationFrame(step);
+}
+function find(){
+ const q=$('q').value.trim().toLowerCase();if(!q){say('اكتب رمز الموقع أو اسم الدواء.');return}
+ const list=Object.keys(slots).filter(i=>i.toLowerCase().includes(q)||has(i,q));
+ if(!list.length){say('لا توجد نتائج.');return}
+ at=q===last?(at+1)%list.length:0;last=q;$('q').blur();openMenu(false);flyTo(list[at]);
+ if(list.length>1)say($('info').textContent+' — النتيجة '+(at+1)+' من '+list.length+' (اضغط بحث للتالي)');
+}
+$('find').onclick=find;
+$('q').onkeydown=e=>{if(e.key==='Enter')find()};
+V.addEventListener('pointerdown',()=>cancelAnimationFrame(fly));
+paint();
+const db=supabase.createClient('https://ogxydgcrqwoivojrhizw.supabase.co','sb_publishable_Sc2y7yIaJ82DLQteaYYTVA_guAxYgsR',{auth:{persistSession:false}});
+let uid=null;
+function applyLayout(next){
+ if(next.levels===L.levels&&String(next.bays)===String(L.bays))return;
+ L={levels:next.levels,bays:next.bays};cancelAnimationFrame(fly);build();fill();
+ if(sel&&!slots[sel]){sel=null;$('card').hidden=true}
+ T.x=Math.min(T.x,xEnd());paint();cam();
+}
+async function load(){
+ const{data:lay,error:le}=await db.from('warehouse_layout').select('levels,bays').single();
+ if(le){say('تعذر تحميل تصميم المخزن: '+le.message);return}
+ applyLayout(lay);
+ const all={};
+ for(let from=0;;from+=1000){const{data:r,error}=await db.from('warehouse_items').select('*').order('id').range(from,from+999);
+  if(error){say('تعذر تحميل المخزون: '+error.message);return}
+  for(const x of r)(all[x.code]||=[]).push({id:x.id,n:x.name,c:x.qty,b:x.batch||'',e:x.expiry||''});
+  if(r.length<1000)break}
+ data=all;if(sel)show(sel);else paint();cam();
+}
+async function enter(){
+ const{data:{session}}=await db.auth.getSession();
+ if(!session){$('login').style.display='flex';return}
+ uid=session.user.id;
+ const{data:p,error}=await db.from('profiles').select('role').eq('id',uid).single();
+ if(error||!['manager','prep','driver'].includes(p.role)){$('msg').textContent=error?'تعذر الاتصال: '+error.message:'حسابك بانتظار موافقة المدير.';await db.auth.signOut();return}
+ $('login').classList.add('opening');
+ $('wd').hidden=$('ad').hidden=p.role==='driver';
+ $('dbtn').hidden=p.role!=='manager';
+ await load();
+ setTimeout(()=>{$('login').classList.add('enter');intro();setTimeout(()=>$('login').style.display='none',1150)},opt.motion?1000:0);
+}
+$('in').onclick=async()=>{$('msg').textContent='جارٍ الدخول...';const{error}=await db.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(error){$('msg').textContent='تعذر الدخول: '+error.message;return}$('msg').textContent='';enter()};
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid)load()});
+function applyOpt(){
+ document.documentElement.dataset.theme=opt.theme;
+ $('theme').value=opt.theme;$('motion').checked=opt.motion;$('plates').checked=opt.plates;
+ paint();cam();
+}
+const openSet=v=>{$('set').hidden=!v;$('gear').setAttribute('aria-expanded',v)};
+$('gear').onclick=()=>openSet($('set').hidden);
+V.addEventListener('pointerdown',()=>openSet(false));
+for(const k of['theme','motion','plates'])$(k).onchange=()=>{opt[k]=k==='theme'?$(k).value:$(k).checked;try{localStorage.setItem('pharmaOpt',JSON.stringify(opt))}catch(x){}applyOpt()};
+new MutationObserver(()=>document.body.classList.toggle('open',!$('card').hidden)).observe($('card'),{attributes:true,attributeFilter:['hidden']});
+const pmsg=t=>$('pmsg').textContent=t;
+let verified=false;
+const myEmail=async()=>(await db.auth.getSession()).data.session.user.email;
+$('chg').onclick=()=>$('pf').hidden=!$('pf').hidden;
+$('send').onclick=async()=>{$('send').disabled=true;verified=false;pmsg('جارٍ الإرسال...');
+ const{error}=await db.auth.signInWithOtp({email:await myEmail(),options:{shouldCreateUser:false}});
+ pmsg(error?'تعذر الإرسال: '+error.message:'أرسلنا رسالة إلى بريدك. لا تضغط Sign in؛ اضغط عليه مطولاً وانسخ الرابط والصقه هنا.');
+ setTimeout(()=>$('send').disabled=false,60000)};
+$('setpw').onclick=async()=>{const code=$('otp').value.trim(),a=$('np').value;
+ if(!verified&&!code){pmsg('الصق الرابط أو اكتب الرمز.');return}
+ if(a.length<6||a!==$('np2').value){pmsg('الرمز الجديد 6 خانات على الأقل ويجب أن يتطابق.');return}
+ if(!verified){const m=code.match(/[?&]token(?:_hash)?=([^&\s]+)/);const{error}=await db.auth.verifyOtp(m?{token_hash:m[1],type:'email'}:{email:await myEmail(),token:code,type:'email'});if(error){pmsg('رمز التأكيد غير صحيح أو منتهي.');return}verified=true}
+ const{error}=await db.auth.updateUser({password:a});
+ if(error){pmsg('تعذر التغيير: '+error.message);return}
+ verified=false;for(const k of['otp','np','np2'])$(k).value='';pmsg('تم تغيير رمز المرور.')};
+function openMenu(v){document.body.classList.toggle('menu',v);$('menu').setAttribute('aria-expanded',v);if(!v)openSet(false)}
+$('menu').onclick=()=>openMenu(!document.body.classList.contains('menu'));
+V.addEventListener('pointerdown',()=>openMenu(false));
+function intro(){
+ const az=pairs()%2?4.5:0,from=[-62,5,az,-Math.PI/2,1.5,62],to=[-60,4,az,-Math.PI/2,1.36,28],start=performance.now(),dur=opt.motion?3200:1;
+ cancelAnimationFrame(fly);
+ const step=now=>{const t=Math.max(0,Math.min(1,(now-start)/dur)),k=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,v=from.map((f,n)=>f+(to[n]-f)*k);
+  T.set(v[0],v[1],v[2]);th=v[3];ph=v[4];rad=v[5];cam();if(t<1)fly=requestAnimationFrame(step)};
+ fly=requestAnimationFrame(step);
+}
+let hold=0;
+for(const[id,dir]of[['nl',1],['nr',-1]]){const b=$(id),stop=()=>clearInterval(hold),move=()=>{pan(dir*60,0);cam()};
+ b.onpointerdown=()=>{stop();cancelAnimationFrame(fly);move();hold=setInterval(move,90)};b.onpointerup=b.onpointerleave=b.onpointercancel=stop;
+ b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();move()}}}
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;
+ const d={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];if(d){e.preventDefault();cancelAnimationFrame(fly);pan(...d);cam()}});
+const dmsg=t=>$('dmsg').textContent=t;
+function openDesign(v){document.body.classList.toggle('design',v);$('dbtn').setAttribute('aria-expanded',v);if(v)openMenu(false)}
+$('dbtn').onclick=()=>openDesign(!document.body.classList.contains('design'));
+$('menu').addEventListener('click',()=>openDesign(false));
+V.addEventListener('pointerdown',()=>openDesign(false));
+function fields(){
+ const n=L.bays.length;
+ for(const id of['sai','eai']){const el=$(id),old=+el.value||1;el.replaceChildren(...L.bays.map((b,i)=>new Option('القاطع '+(i+1),i+1)));el.value=Math.min(old,n)}
+ $('elv').value=L.levels;$('eb').value=L.bays[$('eai').value-1];
+ $('linfo').textContent='عدد الطوابق الحالي: '+L.levels;
+ const b=L.bays[$('sai').value-1];$('sinfo').textContent=b<26?'سيضاف الترتيب '+ABC[b]+' (ثلاثة مواقع L وM وR في كل طابق)':'القاطع ممتلئ حتى Z';
+}
+for(const t of document.querySelectorAll('.tiles button'))t.onclick=()=>{
+ for(const o of document.querySelectorAll('.tiles button')){const on=o===t;o.setAttribute('aria-pressed',on);$(o.dataset.f).hidden=!on}
+ dmsg('');fields()};
+$('sai').onchange=fields;$('eai').onchange=()=>$('eb').value=L.bays[$('eai').value-1];
+async function saveLayout(levels,bays,done){
+ if(!Number.isInteger(levels)||levels<1||levels>6){dmsg('عدد الطوابق من 1 إلى 6.');return}
+ if(bays.length<1||bays.length>20){dmsg('عدد القواطع من 1 إلى 20.');return}
+ if(bays.some(b=>!Number.isInteger(b)||b<1||b>26)){dmsg('عدد الحروف من 1 إلى 26.');return}
+ dmsg('جارٍ الحفظ...');
+ const{data:r,error}=await db.from('warehouse_layout').update({levels,bays}).eq('id',1).select('levels,bays').single();
+ if(error){dmsg(error.message);return}
+ applyLayout(r);fields();dmsg(done);
+}
+$('aok').onclick=()=>saveLayout(L.levels,[...L.bays,+$('abays').value],'تمت إضافة القاطع '+(L.bays.length+1));
+$('lok').onclick=()=>saveLayout(L.levels+1,[...L.bays],'تمت إضافة الطابق');
+$('sok').onclick=()=>{const i=$('sai').value-1,bays=[...L.bays];if(bays[i]>=26){dmsg('القاطع ممتلئ حتى Z.');return}bays[i]++;saveLayout(L.levels,bays,'تمت إضافة الترتيب '+ABC[bays[i]-1]+' في القاطع '+(i+1))};
+$('eok').onclick=()=>{const bays=[...L.bays];bays[$('eai').value-1]=+$('eb').value;saveLayout(+$('elv').value,bays,'تم حفظ التعديل')};
+$('edel').onclick=()=>{if(confirm('حذف القاطع '+L.bays.length+'؟'))saveLayout(L.levels,L.bays.slice(0,-1),'تم حذف آخر قاطع')};
+$('mok').onclick=async()=>{const body={name:$('mn').value.trim(),email:$('me').value.trim(),password:$('mp').value,role:$('mr').value};
+ if(!body.name||!body.email.includes('@')||body.password.length<6){dmsg('أكمل الاسم والبريد ورمز مرور من 6 على الأقل.');return}
+ $('mok').disabled=true;dmsg('جارٍ إنشاء الحساب...');
+ const{error}=await db.functions.invoke('create-member',{body});$('mok').disabled=false;
+ if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(x){}dmsg('تعذر الإنشاء: '+m);return}
+ for(const k of['mn','me','mp'])$(k).value='';dmsg('تم إنشاء حساب '+body.name)};
+applyOpt();
+enter();
+</script>
+</body>
+</html>
